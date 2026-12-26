@@ -1,0 +1,6 @@
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "search_notes", "args": {"question": "只想在本机打包笔记，不上传，用哪个选项？"}, "ok": true, "latency_ms": 1737.07, "summary": {"rejected": false, "evidence_count": 3}}
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "search_notes", "args": {"question": "食堂端午节有几种口味的粽子？"}, "ok": true, "latency_ms": 143.56, "summary": {"rejected": true, "evidence_count": 0}}
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "sync_overview", "args": {}, "ok": true, "latency_ms": 56.86, "summary": {"run_count": null, "export_count": 46}}
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "compare_step", "args": {"case_id": "C02"}, "ok": true, "latency_ms": 109.21, "summary": {"case_id": "C02", "ok": true, "legacy_ok": false}}
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "compare_step", "args": {"case_id": "C29"}, "ok": true, "latency_ms": 82.27, "summary": {"case_id": "C29", "ok": true, "legacy_ok": false}}
+{"ts": "2026-12-26T14:06:36+08:00", "tool": "compare_step", "args": {"case_id": "C39"}, "ok": true, "latency_ms": 91.13, "summary": {"case_id": "C39", "ok": true, "legacy_ok": false}}

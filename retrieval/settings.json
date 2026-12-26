@@ -1,0 +1,47 @@
+{
+  "weight": 0.25,
+  "threshold": 0.51,
+  "min_logit": -2.25,
+  "gate_dev_balanced_accuracy": 0.8625,
+  "gate_dev_size": 92,
+  "rrf_offset": 20,
+  "candidates": [
+    {
+      "weight": 0.5,
+      "mrr5": 0.78264
+    },
+    {
+      "weight": 0.25,
+      "mrr5": 0.79306
+    },
+    {
+      "weight": 0.75,
+      "mrr5": 0.77083
+    }
+  ],
+  "dev_balanced_accuracy": 0.91667,
+  "dev": {
+    "known": 24,
+    "unknown": 8,
+    "metrics": {
+      "bm25": {
+        "top1": 15,
+        "top3": 20,
+        "mrr5": 0.73264
+      },
+      "bge": {
+        "top1": 12,
+        "top3": 20,
+        "mrr5": 0.65278
+      },
+      "fusion": {
+        "top1": 17,
+        "top3": 21,
+        "mrr5": 0.79306
+      }
+    },
+    "correctly_rejected": 7,
+    "wrongly_rejected": 1,
+    "delivered_top3": 20
+  }
+}

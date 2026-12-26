@@ -1,0 +1,189 @@
+{
+  "retrieval": {
+    "config": {
+      "weight": 0.25,
+      "threshold": 0.51,
+      "min_logit": -2.25,
+      "gate_dev_balanced_accuracy": 0.8625,
+      "gate_dev_size": 92,
+      "rrf_offset": 20,
+      "candidates": [
+        {
+          "weight": 0.5,
+          "mrr5": 0.78264
+        },
+        {
+          "weight": 0.25,
+          "mrr5": 0.79306
+        },
+        {
+          "weight": 0.75,
+          "mrr5": 0.77083
+        }
+      ],
+      "dev_balanced_accuracy": 0.91667,
+      "dev": {
+        "known": 24,
+        "unknown": 8,
+        "metrics": {
+          "bm25": {
+            "top1": 15,
+            "top3": 20,
+            "mrr5": 0.73264
+          },
+          "bge": {
+            "top1": 12,
+            "top3": 20,
+            "mrr5": 0.65278
+          },
+          "fusion": {
+            "top1": 17,
+            "top3": 21,
+            "mrr5": 0.79306
+          }
+        },
+        "correctly_rejected": 7,
+        "wrongly_rejected": 1,
+        "delivered_top3": 20
+      }
+    },
+    "set": "short",
+    "baseline": {
+      "known": 48,
+      "unknown": 16,
+      "metrics": {
+        "bm25": {
+          "top1": 44,
+          "top3": 47,
+          "mrr5": 0.95312
+        },
+        "bge": {
+          "top1": 39,
+          "top3": 45,
+          "mrr5": 0.87743
+        },
+        "fusion": {
+          "top1": 44,
+          "top3": 48,
+          "mrr5": 0.95486
+        }
+      },
+      "correctly_rejected": 9,
+      "wrongly_rejected": 5,
+      "delivered_top3": 43
+    },
+    "known": 48,
+    "unknown": 16,
+    "metrics": {
+      "bm25": {
+        "top1": 44,
+        "top3": 47,
+        "mrr5": 0.95312
+      },
+      "bge": {
+        "top1": 39,
+        "top3": 45,
+        "mrr5": 0.87743
+      },
+      "fusion": {
+        "top1": 44,
+        "top3": 48,
+        "mrr5": 0.95486
+      },
+      "rerank": {
+        "top1": 45,
+        "top3": 47,
+        "mrr5": 0.95903
+      }
+    },
+    "correctly_rejected": 14,
+    "wrongly_rejected": 4,
+    "delivered_top3": 44,
+    "diagnostic": {
+      "set": "holdout",
+      "baseline": {
+        "known": 48,
+        "unknown": 12,
+        "metrics": {
+          "bm25": {
+            "top1": 48,
+            "top3": 48,
+            "mrr5": 1.0
+          },
+          "bge": {
+            "top1": 48,
+            "top3": 48,
+            "mrr5": 1.0
+          },
+          "fusion": {
+            "top1": 48,
+            "top3": 48,
+            "mrr5": 1.0
+          }
+        },
+        "correctly_rejected": 0,
+        "wrongly_rejected": 0,
+        "delivered_top3": 48
+      },
+      "known": 48,
+      "unknown": 12,
+      "metrics": {
+        "bm25": {
+          "top1": 48,
+          "top3": 48,
+          "mrr5": 1.0
+        },
+        "bge": {
+          "top1": 48,
+          "top3": 48,
+          "mrr5": 1.0
+        },
+        "fusion": {
+          "top1": 48,
+          "top3": 48,
+          "mrr5": 1.0
+        },
+        "rerank": {
+          "top1": 48,
+          "top3": 48,
+          "mrr5": 1.0
+        }
+      },
+      "correctly_rejected": 9,
+      "wrongly_rejected": 0,
+      "delivered_top3": 48
+    }
+  },
+  "control": {
+    "count": 40,
+    "points": 117040,
+    "tolerance": 1e-06,
+    "before": 21,
+    "after": 40,
+    "worst": 4.0720338212452134e-10
+  },
+  "ops": {
+    "first_date": "2026-11-14",
+    "last_date": "2026-12-25",
+    "export_count": 46,
+    "active_days": 33,
+    "observed_days": 34,
+    "max_notes": 39,
+    "upload_count": 2,
+    "upload_failure_count": 10,
+    "duplicate_count": 1,
+    "incomplete_count": 1,
+    "browser_disconnected_count": 32,
+    "statuses": {
+      "browser_disconnected": 32,
+      "duplicate_skipped": 1,
+      "incomplete": 1,
+      "upload_failed": 10,
+      "upload_outcome_missing": 1,
+      "upload_success": 2
+    },
+    "multiple_days": 8,
+    "repeat_exports": 13,
+    "same_day_recovery": 1
+  }
+}
