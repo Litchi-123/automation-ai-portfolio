@@ -34,6 +34,7 @@ def test_ranking_before_gate_is_distinct_from_evidence_delivered():
             {'target':'c','rejected':False,'ranks':{k:['b','c'] for k in ALGORITHMS}},
             {'target':'','rejected':True,'ranks':{k:['a','b'] for k in ALGORITHMS}}]
     m = summarize(rows)
+    assert m['delivered_top1'] == 0
     assert m['metrics']['rerank'] == {'top1':1,'top3':2,'mrr5':0.75}
     assert (m['delivered_top3'],m['correctly_rejected'],m['wrongly_rejected']) == (1,1,1)
 

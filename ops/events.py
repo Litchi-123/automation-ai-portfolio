@@ -120,6 +120,7 @@ def summarize(events: Iterable[dict[str, object]] | None = None) -> dict[str, ob
 
     dates = sorted(daily_events)
     return {
+        "run_count": len(event_list),
         "first_date": dates[0] if dates else None,
         "last_date": dates[-1] if dates else None,
         "export_count": sum(bool(event["exported"]) for event in event_list),

@@ -5,7 +5,7 @@ import subprocess
 import pytest
 import numpy as np
 
-from control_lab.regression import benchmark, cases, TOLERANCE
+from control_lab.regression import benchmark, cases, compare_case, run_js, TOLERANCE
 
 
 @pytest.fixture(scope='module')
@@ -32,6 +32,13 @@ def test_feedthrough_and_static_output(sample):
     assert sample['C29']['curve']['after'][0] == 1
     assert sample['C39']['legacy_error'] is None
     assert sample['C39']['curve']['after'] == [1.5] * 151
+    static = cases()[38]
+    result = run_js([static])[0]
+    # A one-element constant must not pass by NumPy broadcasting.
+    with pytest.raises(ValueError, match='length mismatch'):
+        compare_case(static, {**result, 'after': [1.5]})
+    with pytest.raises(ValueError, match='length mismatch'):
+        compare_case(static, {**result, 'time': [0]})
 
 
 def test_invalid_inputs_and_last_partial_step():

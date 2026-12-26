@@ -18,7 +18,7 @@
         },
         {
           "weight": 0.75,
-          "mrr5": 0.77083
+          "mrr5": 0.76389
         }
       ],
       "dev_balanced_accuracy": 0.91667,
@@ -34,7 +34,7 @@
           "bge": {
             "top1": 12,
             "top3": 20,
-            "mrr5": 0.65278
+            "mrr5": 0.64583
           },
           "fusion": {
             "top1": 17,
@@ -44,6 +44,7 @@
         },
         "correctly_rejected": 7,
         "wrongly_rejected": 1,
+        "delivered_top1": 17,
         "delivered_top3": 20
       }
     },
@@ -70,6 +71,7 @@
       },
       "correctly_rejected": 9,
       "wrongly_rejected": 5,
+      "delivered_top1": 40,
       "delivered_top3": 43
     },
     "known": 48,
@@ -98,6 +100,7 @@
     },
     "correctly_rejected": 14,
     "wrongly_rejected": 4,
+    "delivered_top1": 43,
     "delivered_top3": 44,
     "diagnostic": {
       "set": "holdout",
@@ -123,6 +126,7 @@
         },
         "correctly_rejected": 0,
         "wrongly_rejected": 0,
+        "delivered_top1": 48,
         "delivered_top3": 48
       },
       "known": 48,
@@ -151,6 +155,7 @@
       },
       "correctly_rejected": 9,
       "wrongly_rejected": 0,
+      "delivered_top1": 48,
       "delivered_top3": 48
     }
   },
@@ -163,6 +168,7 @@
     "worst": 4.0720338212452134e-10
   },
   "ops": {
+    "run_count": 47,
     "first_date": "2026-11-14",
     "last_date": "2026-12-25",
     "export_count": 46,

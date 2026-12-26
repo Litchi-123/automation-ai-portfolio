@@ -1,81 +1,99 @@
-# 自动化与 AI 实测项目
+# 自动化与 AI 实验项目
 
-本仓库包含四个可复现模块：中文笔记混合检索、MCP 只读工具与调用审计、控制系统阶跃响应回归测试，以及基于 DuckDB 的同步日志分析。
+四个模块围绕同一组学习资料和个人工具记录展开。控制系统模块对照两版阶跃响应，检索模块返回带来源的笔记片段，日志模块核对导出与上传状态。三个模块的查询和计算能力通过本地 MCP 工具调用。
 
-## 模块
+## 模块与结果
 
-| 目录 / 文件 | 内容 |
-| --- | --- |
-| `retrieval/` | BM25、BGE 向量、加权排序融合与交叉编码重排。48 条带来源笔记，64 道合成短问。 |
-| `tools_mcp.py`、`test_tools.py` | 3 个只读 MCP 工具（`search_notes`、`compare_step`、`sync_overview`），Pydantic 输入校验，JSONL 调用审计。 |
-| `control_lab/` | 阶跃响应原版与修订版，对照 python-control。40 组算例、117,040 个采样点。 |
-| `ops/` | 47 次脱敏执行记录的状态归类、DuckDB 日聚合、FAQ 与排查说明。 |
-| `results/` | 指标、逐题记录、算例结果、调用审计与状态报表。 |
-| `verify_all.py` | 一键执行上游校验、报表生成和全部 pytest。 |
+| 模块 | 验证内容 | 随附样本结果 |
+| --- | --- | --- |
+| [控制系统](control_lab/README.md) | 在同一时间网格对照 JavaScript 与 python-control | 40 组算例，21/40 → 40/40 |
+| [中文笔记检索](retrieval/README.md) | 48 条笔记、64 道合成短问 | 拦截前首位命中 44/48 → 45/48，正确拦截 9/16 → 14/16 |
+| [MCP 工具](tools_mcp.py) | stdio 客户端、参数校验与执行日志 | 9 次请求，3 次在校验阶段被拒，6 条执行记录 |
+| [同步分析](ops/README.md) | 个人日志、DuckDB 日聚合与状态核对 | 47 次执行，46 次有本地导出完成记录 |
 
-## 复现
+[实验汇总](results/metrics.json) · [逐组结果](results/control.csv) · [逐题结果](results/queries.csv) · [同步日表](results/daily.csv)
 
-建议使用 Python 3.13，并确保 Node.js 可从终端运行。
+## 快速开始
+
+在项目根目录使用 PowerShell。建议使用 Python 3.13，确保终端可以运行 Node.js 18 或更高版本。安装依赖和首次获取模型需要联网。
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -X utf8 verify_all.py
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py -X utf8 -m retrieval.encoder --prepare
+& $py -X utf8 verify_all.py
 ```
 
-`verify_all.py` 依次运行：
+准备脚本将两个固定版本的量化 ONNX 模型和分词器下载到 `.model/`，共约 321 MB。完整评测和 MCP 检索测试都需要这些文件。模型准备完成后可在本机 CPU 上离线复算。
 
-1. `check_upstream.py`：rank_bm25、DuckDB 窗口函数和 python-control 的独立基准。
-2. `python -m control_lab.export_case_report`：生成 40 组算例分类表与缺陷记录。
-3. `python -m ops.generate_faq_report`：用 DuckDB 汇总同步状态并生成 FAQ。
-4. `python -m pytest -v`：全量回归。
+`verify_all.py` 先检查上游示例，再运行 `build.py` 刷新控制、同步、检索结果及汇总表。随后核对短问指标和误例编号，重建控制缺陷报告与同步报表，最后执行 pytest。固定样本的预期结果用于发现行为变化，改动语料或配置后请通过逐题表分析差异。
 
-检索模型不包含在仓库中。需要交互检索时，先下载固定版本的本地模型：
+### 分项运行
+
+沿用上述 PowerShell 窗口中的 `$py`。只看控制或同步模块时，安装 Python 依赖后即可执行前三条命令。
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 -m retrieval.encoder --prepare
-.\.venv\Scripts\python.exe -X utf8 -m retrieval.evaluate
+& $py -X utf8 -m control_lab.regression
+& $py -X utf8 -m ops.analysis
+& $py -X utf8 -m pytest -q control_lab ops
+& $py -X utf8 -m retrieval.evaluate
+& $py -X utf8 -m pytest -q
 ```
 
-`build.py` 复算并写出 `results/` 中的 CSV 与 `metrics.json`。MCP 服务用 `tools_mcp.py` 以 stdio 启动。
+`build.py` 更新 `results/control.csv`、`queries.csv`、`daily.csv` 和 `metrics.json`。分类表与 FAQ 分别由 `python -m control_lab.export_case_report` 和 `python -m ops.generate_faq_report` 生成。随附审计样本独立保存。
 
-## 实测记录
+## 结果解读
 
-### 阶跃响应
+### 两种写法为什么得到不同的阶跃响应？
 
-40 组连续时间、单输入单输出算例共 117,040 点。每组比较整个时间网格，最大绝对误差阈值为 10⁻⁶。原版通过 21 组，修订后通过 40 组，最大全程误差约 4.07×10⁻¹⁰。在 C02 与 C03 中，理论上相同的传递函数在旧版 t=4 s 分别输出 0.499832 和 0.999665，修订结果都为 0.999665。
+C02 与 C03 表示同一传递函数。旧版先对分母归一化，再用已经变为 1 的首项处理分子。第 4 秒的输出分别为 0.499832、0.999665。修订后两者均为 0.999665。40 组算例覆盖 117,040 个参考采样点，按各组全曲线最大绝对误差 ≤ 10⁻⁶ 判定，修订版最大误差约 4.07×10⁻¹⁰。
 
-[分组、根因和验收方法](control_lab/README.md) · [缺陷记录与用例分类](control_lab/BUG_REPORT_AND_CASES.md) · [逐组 CSV](results/control.csv)
+[缺陷复现与用例分类](control_lab/BUG_REPORT_AND_CASES.md) · [逐组分类表](results/control_case_categories.csv)
 
-### 笔记检索
+### 排名与最终返回有什么差异？
 
-48 条带来源笔记用中文二元分词做 BM25 检索，用 BGE 得到向量，通过加权 RRF 融合，再用交叉编码器对前五个候选重排。Fusion 中关键词权重为 0.75，语义权重为 0.25。使用 32 道开发题和 60 道长诊断题选择参数，随后用 64 道不同表述的合成短问检查同一批笔记。
-
-| 指标 | 融合排序及向量阈值 | 重排及重排分数阈值 |
+| 指标 | 融合排序＋向量阈值 | 重排＋重排分数阈值 |
 | --- | ---: | ---: |
-| 阈值前首位命中 | 44 / 48 | 45 / 48 |
-| 应用阈值后前三条含目标 | 43 / 48 | 44 / 48 |
-| 资料不足时正确拦截 | 9 / 16 | 14 / 16 |
-| 有目标原文却被误拦 | 5 / 48 | 4 / 48 |
+| 拦截前首位命中 | 44/48 | 45/48 |
+| 拦截前前三命中 | 48/48 | 47/48 |
+| 实际返回首位命中 | 40/48 | 43/48 |
+| 实际返回前三含目标 | 43/48 | 44/48 |
+| 资料不足时正确拦截 | 9/16 | 14/16 |
+| 存在目标却被误拦 | 5/48 | 4/48 |
 
-[逐题 CSV](results/queries.csv) · [笔记及来源](retrieval/notes/) · [实际配置](retrieval/settings.json)
+两套方案的排序方式和拦截规则同时变化。重排后 S43 的目标从第二位退至第五位，S55 与 S58 的目标升至首位却被拦截。短问由 AI 辅助编写，和调参数据共享笔记与问题意图。结果反映这批样本上的差异。
 
-### 同步分析
+[参数选择与误例](retrieval/README.md) · [配置](retrieval/settings.json) · [笔记来源](retrieval/notes/)
 
-从 2026 年 11 月 14 日至 12 月 25 日的记录提取 47 次执行，确认 46 次完成本地导出。六类状态包括浏览器未就绪 32 次、上传返回失败 10 次、新增上传 2 次、同名跳过 1 次、缺少上传终态 1 次和未见导出完成 1 次。DuckDB 使用 `lag` 与 `row_number` 核对当日相邻状态和最后一次执行。
+### MCP 工具与审计
 
-[口径与复算方法](ops/README.md) · [FAQ](ops/FAQ_AND_SOP.md) · [脱敏记录](ops/data/events.csv) · [逐日 CSV](results/daily.csv)
+在客户端中指定虚拟环境的 Python 解释器，启动参数为 `-X utf8` 和 `tools_mcp.py` 的绝对路径，传输方式为 stdio。三个工具只读取业务样本或执行复算。
 
-### MCP 工具
+| 工具 | 输入 | 返回 |
+| --- | --- | --- |
+| `search_notes` | 1–200 字符，须有有效关键词 | 查询、是否拦截、至多 3 条原文 |
+| `compare_step` | C01–C40 | 指定算例及两版误差、通过状态 |
+| `sync_overview` | 无 | 执行、导出、上传和异常状态汇总 |
 
-本地 stdio 客户端调用 `search_notes`、`compare_step` 和 `sync_overview`。输入由 Pydantic 字段约束校验，调用写入 `results/mcp_audit.jsonl`。
+[协议测试](test_tools.py)中，空查询、C00 和 C41 在调用工具函数前被 Pydantic 拦截。进入工具的 6 次执行包含 2 次检索、3 次复算、1 次同步统计。资料不足可以是一次正常执行，业务判断见 `summary.rejected`。
 
-## 依赖参考
+[固定审计样本](results/mcp_audit.jsonl)来自合成测试请求。运行日志默认写入 `.runtime/mcp_audit.jsonl`，查询参数只保存字符数，错误仅保存异常类型。环境变量 `MCP_AUDIT_LOG` 可指定其他路径或设为 `off`。pytest 使用独立临时文件。
 
-| 项目 | 用途 |
+### 本地导出与云端同步
+
+个人工具在 2026-11-14 至 2026-12-25 共执行 47 次，其中 46 次完成本地导出。32 次因浏览器未就绪跳过上传，10 次上传返回失败，2 次收到新增上传成功事件，其余为同名跳过、缺少上传终态或缺少导出完成记录，各 1 次。日志中的成功事件只说明脚本收到了成功返回。
+
+[脱敏事件](ops/data/events.csv) · [统计口径](ops/README.md) · [FAQ 与排查指引](ops/FAQ_AND_SOP.md)
+
+## 依赖与来源
+
+| 依赖 | 用途 |
 | --- | --- |
-| [python-control](https://github.com/python-control/python-control) | C01 用质量、阻尼和刚度建立独立参考。 |
-| [rank_bm25](https://github.com/dorianbrown/rank_bm25) | `check_upstream.py` 复验 `windy London` 查询分数。 |
-| [BGE 中文向量模型](https://huggingface.co/BAAI/bge-small-zh-v1.5) · [重排模型](https://huggingface.co/BAAI/bge-reranker-base) | 固定版本量化模型，通过 ONNX Runtime 在 CPU 推理。 |
-| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | 本地 stdio 服务和客户端。 |
-| [DuckDB](https://github.com/duckdb/duckdb) | 从脱敏 CSV 复算日指标。 |
+| [python-control 0.10.2](https://github.com/python-control/python-control/blob/0.10.2/examples/secord-matlab.py) | 质量、阻尼、弹簧参考算例及阶跃响应 |
+| [rank_bm25](https://github.com/dorianbrown/rank_bm25) | 关键词排序，独立样例见 [check_upstream.py](check_upstream.py) |
+| [BGE 中文向量](https://huggingface.co/BAAI/bge-small-zh-v1.5) · [BGE 重排](https://huggingface.co/BAAI/bge-reranker-base) | 使用 Xenova 发布的量化资源，版本与下载路径见 [encoder.py](retrieval/encoder.py) |
+| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | stdio 服务、客户端与参数校验 |
+| [DuckDB](https://github.com/duckdb/duckdb) | 读取脱敏数据，按日期聚合及核对执行顺序 |
+
+项目使用个人学习材料与脱敏执行样本。新增代码、合成题和验证流程的设计与实现使用了 AI 辅助。

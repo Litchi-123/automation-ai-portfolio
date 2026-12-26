@@ -7,6 +7,6 @@ const cases = JSON.parse(fs.readFileSync(0, 'utf8'));
 const result = cases.map(({ num, den, duration, dt }) => {
   const before = legacy.simStep(num, den, duration, dt);
   const after = fixed.simStep(num, den, duration, dt);
-  return { before: before.y, after: after.y, time: after.t };
+  return { before: before.y, beforeTime: before.t, after: after.y, time: after.t };
 });
 process.stdout.write(JSON.stringify(result));

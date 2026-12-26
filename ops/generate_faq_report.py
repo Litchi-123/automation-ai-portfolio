@@ -1,4 +1,4 @@
-"""Generate DuckDB SQL status breakdown CSV and 1-page FAQ/SOP doc from the 47 personal sync runs."""
+"""Generate DuckDB SQL status breakdown CSV and FAQ/SOP from the bundled execution records."""
 import csv
 from pathlib import Path
 import duckdb
@@ -37,47 +37,57 @@ def generate():
 
     total_runs = sum(r[1] for r in rows)
     md_lines = [
-        '# 个人知识库同步流程 FAQ 与排查 SOP',
+        '# 个人知识库同步｜状态报表与排查指引',
         '',
-        '> **数据口径声明**：本文档基于个人 Obsidian -> NotebookLM 导出脚本的 **47 次脱敏执行日志**（`ops/data/events.csv`），由 `ops/generate_faq_report.py` 通过 DuckDB SQL 自动统计生成，非线上多用户产品数据。',
+        f"样本来自个人 Obsidian 至 NotebookLM 同步工具，覆盖 {summary['first_date']} 至 {summary['last_date']}。"
+        f"共 {total_runs} 次执行，{summary['export_count']} 次有本地导出完成记录，"
+        f"{summary['upload_count']} 次收到新增上传成功返回。",
         '',
-        '## 1. 47 次执行状态分布（DuckDB SQL 统计）',
+        f"{summary['multiple_days']} 个日期有多次执行。按每天首次成功导出计，"
+        f"另有 {summary['repeat_exports']} 次同日追加导出，文件内容可能已变化。",
         '',
-        f"- **总执行次数**：{total_runs} 次 | **本地导出成功**：{summary['export_count']} 次 | **新增上传成功**：{summary['upload_count']} 次 | **多次执行日期**：{summary['multiple_days']} 天 | **同日重复导出**：{summary['repeat_exports']} 次",
+        '## 执行状态',
         '',
-        '| 状态代码 | 中文状态 | 次数 | 占比 | 建议用户提示 | 验收条件 |',
-        '| --- | --- | ---: | ---: | --- | --- |',
+        '每次执行只计一个状态，占比以全部执行次数为分母。提示和验收条件是设计建议。',
+        '',
+        '| 状态 | 次数 | 占比 | 建议提示 | 验收条件 |',
+        '| --- | ---: | ---: | --- | --- |',
     ]
     for status, runs, pct in rows:
-        label, tip, check = GUIDE.get(status, (status, '-', '-'))
-        md_lines.append(f'| `{status}` | {label} | {runs} | {pct}% | {tip} | {check} |')
+        label, tip, check = GUIDE[status]
+        md_lines.append(f'| {label} | {runs} | {pct}% | {tip} | {check} |')
 
     md_lines += [
         '',
-        '完整 CSV 报表见 [`results/ops_feedback_summary.csv`](../results/ops_feedback_summary.csv)。',
+        '[脱敏事件表](data/events.csv) · [含状态代码的汇总表](../results/ops_feedback_summary.csv)',
         '',
-        '## 2. 高频问题 FAQ（按出现频次排序）',
+        '## 基于日志场景整理的 FAQ 与排查步骤',
         '',
-        '### Q1：为什么提示“导出成功”，但 NotebookLM 里没有看到新文件？（`browser_disconnected`，32 次，68.1%）',
-        '- **原因**：本地 Markdown 打包已完成，但执行时浏览器未连接或未登录，流程自动跳过上传步骤。',
-        '- **处理 SOP**：1) 确认本地导出目录已生成最新文件；2) 打开并登录浏览器会话；3) 仅执行“重新上传”步骤，无需重复导出。',
+        '### 本地文件已生成，为什么云端没有新来源？',
         '',
-        '### Q2：上传返回失败怎么办？需要重新导出笔记吗？（`upload_failed`，10 次，21.3%）',
-        '- **原因**：网络抖动或页面状态异常导致上传接口报错，本地文件通常已完整生成。',
-        '- **处理 SOP**：1) 保留已有导出包；2) 查看失败日志中的具体报错；3) 直接重试上传并核对返回状态，避免同日重复导出。',
+        '若日志显示 Edge 调试端口未开启，自动上传会跳过。先核对本地文件，再检查浏览器连接和云端来源。'
+        '区分连接未就绪与主动选择仅导出到本地。',
         '',
-        '### Q3：提示“同名跳过”是否意味着云端已经是最新版本？（`duplicate_skipped`，1 次，2.1%）',
-        '- **原因**：云端已存在同名来源，脚本为避免重复创建而跳过。',
-        '- **处理 SOP**：核对本地文件修改时间与云端版本是否一致；若同日修改过内容，需先覆盖或重命名后再上传，且“跳过”不计入新增上传数。',
+        '### 上传返回失败，是否要重新导出？',
         '',
-        '### Q4：日志里看不到上传结束记录，或只有开始记录怎么办？（`upload_outcome_missing` / `incomplete`，各 1 次）',
-        '- **原因**：进程中断或脚本未写入结构化终态事件。',
-        '- **处理 SOP**：绝不默认按“成功”统计；检查本地文件是否存在及云端是否已入库，并在脚本中补齐结构化结束日志。',
+        '保留已有文件并查看该次执行的具体报错。先核对云端是否已存在目标版本，再决定是否重试。'
+        '若工具支持独立上传，可复用已确认完整的文件。脱敏状态仅能确认失败发生在哪一步。',
         '',
-        '## 3. 核心体验改进建议',
+        '### 同名跳过能证明云端内容已更新吗？',
         '',
-        '- **拆清两段式状态提示**：界面与日志必须明确区分 **“本地已产出”** 与 **“云端已更新”**，避免用户误以为导出成功即同步完成。',
-        '- **复跑命令**：`python -m ops.generate_faq_report` 与 `pytest ops/ -v`',
+        '同名只表示命中了名称检查。核对本地和云端的版本、时间及内容，确认差异后再按工具支持的方式处理。',
+        '',
+        '### 只有开始事件，或者没有上传终态，应该如何记录？',
+        '',
+        '仅有开始事件时先查任务是否仍在运行及本地文件是否存在。导出已完成但上传结果缺失时，'
+        '保留本地完成状态，将云端标为待核实。可继续核查任务中断或日志缺行的可能性。',
+        '',
+        '## 验收建议',
+        '',
+        '分开展示本地文件和云端来源的状态。只在明确收到新增上传成功事件时计入新增，'
+        '同名跳过、上传跳过和结果待核实分别显示。',
+        '',
+        '从项目根目录运行 `python -m ops.generate_faq_report` 刷新报表，运行 `python -m pytest -q ops` 核对统计逻辑。',
     ]
     OUT_MD.write_text('\n'.join(md_lines) + '\n', encoding='utf-8')
     print(f'Generated {OUT_CSV.name} ({len(rows)} statuses, {total_runs} runs) and {OUT_MD.name}')

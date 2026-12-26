@@ -35,6 +35,8 @@ def summarize(results, methods=ALGORITHMS):
     return {'known':len(known), 'unknown':len(unknown), 'metrics': metrics,
             'correctly_rejected':sum(x['rejected'] for x in unknown),
             'wrongly_rejected':sum(x['rejected'] for x in known),
+            'delivered_top1':sum(not x['rejected'] and x['ranks'][methods[-1]][:1] == [x['target']]
+                                 for x in known),
             'delivered_top3':sum(not x['rejected'] and x['target'] in x['ranks'][methods[-1]][:3]
                                  for x in known)}
 

@@ -70,20 +70,29 @@ def reference(case, grid):
 def compare_case(case, result):
     point_count = round(case['duration'] / case['dt']) + 1
     grid = np.linspace(0, case['duration'], point_count)
-    np.testing.assert_allclose(result['time'], grid, atol=1e-12, rtol=0)
     expected = reference(case, grid)
-    before = np.asarray(result['before'])
-    after = np.asarray(result['after'])
-    # A previous static system emitted only its initial value. Never pad missing samples.
-    before_err = None if len(before) != len(expected) else float(abs(before - expected).max())
-    after_err = float(abs(after - expected).max())
-    if not np.all(np.isfinite(after)) or not np.all(np.isfinite(expected)):
-        raise ArithmeticError(f"Invalid output in {case['id']}")
+    if expected.shape != grid.shape or not np.all(np.isfinite(expected)):
+        raise ArithmeticError(f"Invalid reference in {case['id']}")
+
+    def errors(times, outputs):
+        values = np.asarray(outputs, dtype=float)
+        if np.shape(times) != grid.shape or values.shape != grid.shape:
+            return values, None
+        # The legacy kernel advances time by addition. Allow its accumulated roundoff.
+        np.testing.assert_allclose(times, grid, atol=1e-11, rtol=0)
+        if not np.all(np.isfinite(values)):
+            raise ArithmeticError(f"Invalid output in {case['id']}")
+        return values, float(abs(values - expected).max())
+
+    before, before_err = errors(result['beforeTime'], result['before'])
+    after, after_err = errors(result['time'], result['after'])
+    if after_err is None:
+        raise ValueError(f"Time or output length mismatch in {case['id']}")
     indices = np.unique(np.linspace(0, point_count-1, 151, dtype=int))
     return {**case, 'samples': point_count, 'legacy_error': before_err,
                  'error': after_err, 'legacy_ok': before_err is not None and before_err <= TOLERANCE,
                  'ok': after_err <= TOLERANCE, 'initial': float(expected[0]),
-                 'final': float(expected[-1]), 'old_final': float(before[-1]),
+                 'final': float(expected[-1]), 'old_final': float(before[-1]) if before.size else None,
                  'new_final': float(after[-1]),
                  'curve': {'t': grid[indices].round(5).tolist(),
                            'reference': expected[indices].round(9).tolist(),

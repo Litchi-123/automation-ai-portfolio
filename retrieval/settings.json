@@ -16,7 +16,7 @@
     },
     {
       "weight": 0.75,
-      "mrr5": 0.77083
+      "mrr5": 0.76389
     }
   ],
   "dev_balanced_accuracy": 0.91667,
@@ -32,7 +32,7 @@
       "bge": {
         "top1": 12,
         "top3": 20,
-        "mrr5": 0.65278
+        "mrr5": 0.64583
       },
       "fusion": {
         "top1": 17,
@@ -42,6 +42,7 @@
     },
     "correctly_rejected": 7,
     "wrongly_rejected": 1,
+    "delivered_top1": 17,
     "delivered_top3": 20
   }
 }

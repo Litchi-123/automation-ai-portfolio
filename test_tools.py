@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
@@ -12,13 +13,10 @@ from mcp.client.stdio import stdio_client
 import tools_mcp
 
 HERE = Path(__file__).resolve().parent
-AUDIT_FILE = HERE / 'results' / 'mcp_audit.jsonl'
 
 
-async def check_server():
-    if AUDIT_FILE.exists():
-        AUDIT_FILE.unlink()
-    env = {**os.environ, 'MCP_AUDIT_LOG': str(AUDIT_FILE)}
+async def check_server(audit_file: Path):
+    env = {**os.environ, 'MCP_AUDIT_LOG': str(audit_file)}
     program = HERE / 'tools_mcp.py'
     params = StdioServerParameters(command=sys.executable, args=['-X', 'utf8', str(program)], env=env)
     async with stdio_client(params) as (read, write):
@@ -46,6 +44,7 @@ async def check_server():
 
             # 4. Ops sync overview
             metrics = await run('sync_overview', {})
+            assert metrics['run_count'] == 47
             assert metrics['export_count'] == 46 and metrics['upload_count'] == 2
 
             # 5-7. Control step cases: equivalent scaling, direct feedthrough, static gain
@@ -59,9 +58,11 @@ async def check_server():
                 assert invalid.isError
 
     # Verify JSONL audit log recorded all 6 executed tool calls
-    assert AUDIT_FILE.exists()
-    records = [json.loads(line) for line in AUDIT_FILE.read_text(encoding='utf-8').splitlines() if line.strip()]
+    records = [json.loads(line) for line in audit_file.read_text(encoding='utf-8').splitlines() if line.strip()]
     assert len(records) == 6
+    assert records[2]['summary'] == {'run_count': 47, 'export_count': 46}
+    assert all(set(record['args']) == {'question_length'} for record in records[:2])
+    assert [r['summary']['rejected'] for r in records[:2]] == [False, True]
     assert [r['tool'] for r in records] == [
         'search_notes', 'search_notes', 'sync_overview',
         'compare_step', 'compare_step', 'compare_step',
@@ -70,8 +71,8 @@ async def check_server():
     print('MCP stdio: 3 tools, 9 protocol calls & 6 JSONL audit entries verified')
 
 
-def test_stdio_roundtrip():
-    asyncio.run(asyncio.wait_for(check_server(), timeout=120))
+def test_stdio_roundtrip(tmp_path):
+    asyncio.run(asyncio.wait_for(check_server(tmp_path / 'calls.jsonl'), timeout=120))
 
 
 @pytest.mark.parametrize('case_id,expect_legacy_ok', [
@@ -111,4 +112,5 @@ def test_sync_overview_direct(monkeypatch):
 
 
 if __name__ == '__main__':
-    test_stdio_roundtrip()
+    with TemporaryDirectory() as folder:
+        test_stdio_roundtrip(Path(folder))

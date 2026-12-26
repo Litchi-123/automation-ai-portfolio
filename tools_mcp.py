@@ -26,7 +26,7 @@ def _audit_path() -> Path | None:
     raw = os.environ.get('MCP_AUDIT_LOG', '').strip()
     if raw.lower() == 'off':
         return None
-    return Path(raw) if raw else (HERE / 'results' / 'mcp_audit.jsonl')
+    return Path(raw) if raw else (HERE / '.runtime' / 'mcp_audit.jsonl')
 
 
 def _record_audit(tool: str, args: dict, ok: bool, latency_ms: float, summary: dict | None = None, error: str | None = None):
@@ -63,14 +63,15 @@ def search_notes(question: str = Field(min_length=1, max_length=200)) -> dict:
         res = {'query': found['query'], 'rejected': found['rejected'], 'evidence': found['evidence']}
         _record_audit(
             'search_notes',
-            {'question': question},
+            {'question_length': len(question)},
             True,
             (time.perf_counter() - t0) * 1000,
             summary={'rejected': res['rejected'], 'evidence_count': len(res['evidence'])},
         )
         return res
     except Exception as exc:
-        _record_audit('search_notes', {'question': question}, False, (time.perf_counter() - t0) * 1000, error=str(exc))
+        _record_audit('search_notes', {'question_length': len(question)}, False,
+                      (time.perf_counter() - t0) * 1000, error=type(exc).__name__)
         raise
 
 
@@ -85,11 +86,11 @@ def sync_overview() -> dict:
             {},
             True,
             (time.perf_counter() - t0) * 1000,
-            summary={'run_count': res.get('run_count'), 'export_count': res.get('export_count')},
+            summary={'run_count': res['run_count'], 'export_count': res['export_count']},
         )
         return res
     except Exception as exc:
-        _record_audit('sync_overview', {}, False, (time.perf_counter() - t0) * 1000, error=str(exc))
+        _record_audit('sync_overview', {}, False, (time.perf_counter() - t0) * 1000, error=type(exc).__name__)
         raise
 
 
@@ -110,7 +111,8 @@ def compare_step(case_id: str = Field(pattern=r'^C(0[1-9]|[12][0-9]|3[0-9]|40)$'
         )
         return res
     except Exception as exc:
-        _record_audit('compare_step', {'case_id': case_id}, False, (time.perf_counter() - t0) * 1000, error=str(exc))
+        _record_audit('compare_step', {'case_id': case_id}, False, (time.perf_counter() - t0) * 1000,
+                      error=type(exc).__name__)
         raise
 
 
